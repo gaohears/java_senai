@@ -1,0 +1,38 @@
+# Sobe o banco MySQL e a API juntos:   docker compose up --build
+# Os valores ${...} vêm do arquivo .env (copie de .env.exemplo).
+services:
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: mercadinho_api
+      MYSQL_USER: mercadinho
+      MYSQL_PASSWORD: ${DB_SENHA}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_SENHA}
+    ports:
+      - "3307:3306"   # 3307 no seu PC, para não brigar com o MySQL que já está instalado
+    volumes:
+      - dados_mysql:/var/lib/mysql   # os dados continuam salvos mesmo se o container for apagado
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_SENHA}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy   # só sobe a API quando o MySQL estiver pronto
+    environment:
+      DB_URL: jdbc:mysql://db:3306/mercadinho_api
+      DB_USUARIO: mercadinho
+      DB_SENHA: ${DB_SENHA}
+      JWT_SEGREDO: ${JWT_SEGREDO}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_SENHA: ${ADMIN_SENHA}
+    ports:
+      - "8080:8080"
+
+volumes:
+  dados_mysql:
